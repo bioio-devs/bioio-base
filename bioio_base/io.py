@@ -54,7 +54,8 @@ def pathlike_to_fs(
     fs, path = url_to_fs(uri, **fs_kwargs)
 
     # Native HTTP clients (e.g. libCZI's curl) reject unescaped characters like spaces.
-    # "%" is kept safe so already-encoded paths are not double-encoded.
+    # Safe characters are the RFC 3986 reserved set (section 2.2: gen-delims and
+    # sub-delims) plus "%" (section 2.1) so encoded paths are not double-encoded.
     if path.startswith(("http://", "https://")):
         path = quote(path, safe=":/?#[]@!$&'()*+,;=%")
 
