@@ -177,7 +177,7 @@ def test_reshape_data_shape(
     assert actual.shape == expected_shape
 
     # Check that the output data is the same type as the input
-    assert type(actual) == type(data)
+    assert type(actual) is type(data)
 
 
 @pytest.mark.parametrize(
@@ -250,7 +250,7 @@ def test_reshape_data_values(
     np.testing.assert_array_equal(slice_in_computed, actual_computed[idx_out])
 
     # Check that the output data is the same type as the input
-    assert type(actual) == type(slice_in)
+    assert type(actual) is type(slice_in)
 
 
 # Arrays used for value checking on kwarg provided reshape_data
@@ -317,7 +317,7 @@ def test_reshape_data_kwargs_values(
             expected = da.transpose(expected, transposer)
 
     # Check that the output data is the same type as the input
-    assert type(actual) == type(expected)
+    assert type(actual) is type(expected)
 
     if isinstance(actual, da.core.Array):
         actual = actual.compute()
@@ -376,7 +376,7 @@ def test_transpose_to_dims(
     assert actual.shape == expected_shape
 
     # Check that the output data is the same type as the input
-    assert type(actual) == type(data)
+    assert type(actual) is type(data)
 
 
 def get_data_reference(
@@ -587,3 +587,39 @@ def test_reshape_data_still_matches_helpers() -> None:
     specs, new_dims = transforms.compute_dim_specs(data.shape, "ZYX", "YX", Z=3)
     via_helpers = transforms.finalize_dims(data[tuple(specs)], new_dims, "ZYX", "YX")
     np.testing.assert_array_equal(direct, via_helpers)
+
+
+@pytest.mark.parametrize(
+    "return_dims, selection, expected",
+    [
+        ("CZYX", {"T": 0, "C": -1}, (1, 4, 10, 12)),
+        ("CZYX", {"T": 0, "C": np.int64(1)}, (1, 4, 10, 12)),
+        ("ZYX", {"T": 0, "C": 0, "Y": slice(None, 5)}, (4, 5, 12)),
+        ("ZYX", {"T": 0, "C": 0, "Y": slice(5, None)}, (4, 5, 12)),
+        ("CZYX", {"T": 0, "C": [-1]}, (1, 4, 10, 12)),
+        ("CZYX", {"T": 0, "C": [-3, -1]}, (2, 4, 10, 12)),
+        ("CZYX", {"T": 0, "C": [3]}, IndexError),
+        ("CZYX", {"T": 0, "C": np.array([0, 2])}, (2, 4, 10, 12)),
+        ("CZYX", {"T": 0, "C": np.array([-1, 0])}, (2, 4, 10, 12)),
+        ("CZYX", {"T": 0, "C": np.array([True, False, True])}, (2, 4, 10, 12)),
+        ("CZYX", {"T": 0, "C": np.array([False, True, False])}, (1, 4, 10, 12)),
+        ("CZYX", {"T": 0, "C": np.array([True, False])}, IndexError),
+        ("CZYX", {"T": 0, "C": np.array([3])}, IndexError),
+        ("CZYX", {"T": 0, "C": np.array([0.5])}, TypeError),
+        ("CZYX", {"T": 0, "C": np.array([[0, 1]])}, TypeError),
+        ("ZYX", {"T": np.array([0]), "C": 0}, exceptions.ConflictingArgumentsError),
+        ("ZYX", {"T": 2, "C": 0}, IndexError),
+        ("ZYX", {"T": 0, "C": -4}, IndexError),
+        ("CZYX", {"T": 0, "C": 3}, IndexError),
+    ],
+)
+def test_reshape_data_index_forms(
+    return_dims: str, selection: Mapping[str, Any], expected: Any
+) -> None:
+    data = np.zeros((2, 3, 4, 10, 12))
+    if isinstance(expected, type) and issubclass(expected, Exception):
+        with pytest.raises(expected):
+            transforms.reshape_data(data, "TCZYX", return_dims, **selection)
+    else:
+        result = transforms.reshape_data(data, "TCZYX", return_dims, **selection)
+        assert result.shape == expected
