@@ -501,6 +501,8 @@ def test_generate_stack_mismatch_and_drop(
 @pytest.mark.parametrize(
     "list_to_test, expected",
     [
+        ([], slice(0, 0)),
+        ((), slice(0, 0)),
         ([0], slice(0, 1, None)),
         ([4], slice(4, 5, None)),
         ([0, 1], slice(0, 2, 1)),
@@ -587,6 +589,16 @@ def test_reshape_data_still_matches_helpers() -> None:
     specs, new_dims = transforms.compute_dim_specs(data.shape, "ZYX", "YX", Z=3)
     via_helpers = transforms.finalize_dims(data[tuple(specs)], new_dims, "ZYX", "YX")
     np.testing.assert_array_equal(direct, via_helpers)
+
+
+@pytest.mark.parametrize("array_maker", [np.zeros, da.zeros])
+@pytest.mark.parametrize(
+    "selection", [[], (), range(0), np.array([], dtype=int), np.zeros(3, dtype=bool)]
+)
+def test_reshape_data_empty_selection(array_maker: Callable, selection: Any) -> None:
+    data = array_maker((3, 4, 5))
+    result = transforms.reshape_data(data, "CYX", "YXC", C=selection)
+    assert result.shape == (4, 5, 0)
 
 
 @pytest.mark.parametrize(

@@ -17,6 +17,8 @@ from .image_container import ImageContainer
 
 
 def reduce_to_slice(L: Union[List, Tuple]) -> Union[int, List, slice, Tuple]:
+    if len(L) == 0:
+        return slice(0, 0)
     # if the list only has one element, then just use it
     if len(L) == 1:
         return slice(L[0], L[0] + 1)
@@ -192,7 +194,7 @@ def compute_dim_specs(
                             f"but Dimension shape is {size}."
                         )
                     dim_spec = [i % size for i in dim_spec]
-                    check_selection_max = max(dim_spec)
+                    check_selection_max = max(dim_spec, default=0)
                     # try to convert to slice if possible
                     dim_spec = reduce_to_slice(dim_spec)
 
