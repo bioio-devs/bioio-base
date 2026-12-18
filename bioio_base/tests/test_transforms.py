@@ -623,3 +623,10 @@ def test_reshape_data_index_forms(
     else:
         result = transforms.reshape_data(data, "TCZYX", return_dims, **selection)
         assert result.shape == expected
+
+
+def test_select_all_dimensions_by_index() -> None:
+    data = np.arange(6).reshape(2, 3)
+    result = transforms.reshape_data(data, "YX", "", Y=1, X=2)
+    assert result.shape == ()
+    assert result == data[1, 2]
