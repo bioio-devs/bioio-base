@@ -65,7 +65,7 @@ def transpose_to_dims(
     # and that no letter is repeated
     if (
         Counter(given_dims) != Counter(return_dims)
-        or max(Counter(given_dims).values()) > 1
+        or max(Counter(given_dims).values(), default=0) > 1
     ):
         raise ConflictingArgumentsError(
             f"given_dims={given_dims} and return_dims={return_dims} are incompatible."
