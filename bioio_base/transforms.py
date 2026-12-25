@@ -382,7 +382,13 @@ def reshape_data(
     dim_specs, new_dims = compute_dim_specs(
         data.shape, given_dims, return_dims, **kwargs
     )
-    data = data[tuple(dim_specs)]
+    # NumPy pairs simultaneous list indices and Dask rejects them. Apply
+    # basic indexing first, then select each retained axis independently.
+    data = data[tuple(slice(None) if isinstance(s, list) else s for s in dim_specs)]
+    for dim, spec in zip(given_dims, dim_specs):
+        if isinstance(spec, list):
+            axis = new_dims.index(dim)
+            data = data[(slice(None),) * axis + (spec,)]
     return finalize_dims(data, new_dims, given_dims, return_dims)
 
 
