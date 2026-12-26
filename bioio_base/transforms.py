@@ -18,6 +18,8 @@ from .image_container import ImageContainer
 
 def reduce_to_slice(L: Union[List, Tuple]) -> Union[int, List, slice, Tuple]:
     # if the list only has one element, then just use it
+    if len(L) == 0:
+        return L
     if len(L) == 1:
         return slice(L[0], L[0] + 1)
     # if the list has at least 2 elements we can check for sliceable
